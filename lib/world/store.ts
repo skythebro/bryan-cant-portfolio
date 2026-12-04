@@ -24,6 +24,7 @@ export type WorldState = {
   lightbox: { exhibit: string; index: number } | null;
   quality: "high" | "low";
   showStats: boolean;
+  captureLoading: boolean;
 };
 
 const initial: WorldState = {
@@ -37,6 +38,7 @@ const initial: WorldState = {
   lightbox: null,
   quality: "high",
   showStats: false,
+  captureLoading: false,
 };
 
 let state = initial;

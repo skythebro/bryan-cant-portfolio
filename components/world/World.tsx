@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
+import { captureFor } from "@/lib/world/captures";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { AdaptiveDpr, Preload } from "@react-three/drei";
 import { exhibitById, exhibits, spawn, standPoint, tour, facingCenter } from "@/lib/world/layout";
@@ -14,13 +15,16 @@ import { Effects } from "./Effects";
 
 const FADE_MS = 400;
 
+// Spark (Gaussian splats) only downloads when someone steps into a capture.
+const CaptureRoom = lazy(() => import("./CaptureRoom"));
+
 // Shared per-frame work: time, the Vanilla fade, FPS.
 function Ticker() {
   const frames = useRef(0);
   const acc = useRef(0);
   const elapsed = useRef(0);
   const slowWindows = useRef(0);
-  const { gl } = useThree();
+  const { gl, scene } = useThree();
   useEffect(() => {
     // Exposed for local testing: window.__world.renderer etc.
     const g = gl.getContext();
@@ -30,8 +34,9 @@ function Ticker() {
       world,
       renderer: dbg ? g.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : "unknown",
       info: gl.info,
+      scene,
     };
-  }, [gl]);
+  }, [gl, scene]);
   useFrame((_, dt) => {
     glowUniforms.uTime.value += dt;
     const target = world.get().mods.vanilla ? 0 : 1;
@@ -142,7 +147,15 @@ export default function World() {
         <AdaptiveDpr pixelated={false} />
         <Ticker />
         <Suspense fallback={null}>
-          {current ? <Room key={current.id} e={current} onExit={exit} /> : <Hub onEnter={enter} />}
+          {current ? (
+            captureFor(current.id) ? (
+              <CaptureRoom key={current.id} e={current} capture={captureFor(current.id)!} onExit={exit} />
+            ) : (
+              <Room key={current.id} e={current} onExit={exit} />
+            )
+          ) : (
+            <Hub onEnter={enter} />
+          )}
           <Preload all />
         </Suspense>
         {desktop && quality === "high" ? <Effects /> : null}

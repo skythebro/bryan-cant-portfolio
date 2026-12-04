@@ -179,6 +179,16 @@ function Kbd({ children }: { children: React.ReactNode }) {
   );
 }
 
+function CaptureLoading() {
+  const loading = useWorld((s) => s.captureLoading);
+  if (!loading) return null;
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-1/2 z-20 flex justify-center" role="status">
+      <p className="rounded-full bg-black/60 px-4 py-2 text-sm text-muted-foreground backdrop-blur-md">Loading the capture…</p>
+    </div>
+  );
+}
+
 function Stats() {
   const show = useWorld((s) => s.showStats);
   const quality = useWorld((s) => s.quality);
@@ -258,6 +268,7 @@ export function Overlay({
       {started && !touring ? <Card onEnter={onEnter} /> : null}
       {atlas ? <Minimap /> : null}
       {coarse && started && !touring ? <Joystick /> : null}
+      <CaptureLoading />
       <Lightbox />
       <Stats />
     </div>

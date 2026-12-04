@@ -42,3 +42,6 @@ next-env.d.ts
 
 # local agent scratch
 /agent-tools
+
+# local test captures (procedural, not shipped)
+public/world/captures-dev/

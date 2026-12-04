@@ -249,7 +249,8 @@ export function Player({ bounds, onStep, camDistance = 7.4, camHeight = 3.6, nav
     const target = new THREE.Vector3(cx, height, cz);
     const look = firstPerson
       ? new THREE.Vector3(live.x + fx * 4, 1.5, live.z + fz * 4)
-      : new THREE.Vector3(live.x + fx * 4, 1.9, live.z + fz * 4);
+      : // On tall screens the info sheet covers the bottom, so aim lower to lift the scene.
+        new THREE.Vector3(live.x + fx * 4, portrait ? 0.7 : 1.9, live.z + fz * 4);
     if (first.current) {
       camPos.current.copy(target);
       lookAt.current.copy(look);

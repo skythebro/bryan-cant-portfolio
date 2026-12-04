@@ -35,6 +35,7 @@ function ProjectBlock({ p, compact }: { p: Project; compact?: boolean }) {
 
 function ExhibitCard({ e, onEnter }: { e: Exhibit; onEnter: (id: string) => void }) {
   const many = e.projects.length > 2;
+  const inside = useWorld((s) => s.scene === e.id);
   return (
     <>
       <p className="text-xs uppercase tracking-wide text-muted-foreground">{e.game}</p>
@@ -42,7 +43,7 @@ function ExhibitCard({ e, onEnter }: { e: Exhibit; onEnter: (id: string) => void
       {e.state === "sealed" ? (
         <p className="mt-1 text-sm text-primary/80">Private, still being made. Nothing to show yet.</p>
       ) : null}
-      {e.state !== "sealed" ? (
+      {e.state !== "sealed" && !inside ? (
         <button
           type="button"
           onClick={() => onEnter(e.id)}
@@ -207,7 +208,7 @@ export function Card({ onEnter }: { onEnter: (id: string) => void }) {
   return (
     <aside
       aria-label={label}
-      className="pointer-events-auto fixed inset-x-0 bottom-0 z-20 max-h-[55dvh] overflow-y-auto rounded-t-2xl border border-border bg-card/92 p-5 pb-8 shadow-2xl backdrop-blur-md animate-in fade-in slide-in-from-bottom-4 duration-200 sm:inset-x-auto sm:top-20 sm:right-4 sm:bottom-auto sm:max-h-[calc(100dvh-7rem)] sm:w-[380px] sm:rounded-2xl sm:slide-in-from-right-4 sm:slide-in-from-bottom-0"
+      className="pointer-events-auto fixed inset-x-0 bottom-0 z-20 max-h-[44dvh] overflow-y-auto rounded-t-2xl border border-border bg-card/92 p-5 pb-8 shadow-2xl backdrop-blur-md animate-in fade-in slide-in-from-bottom-4 duration-200 sm:inset-x-auto sm:top-20 sm:right-4 sm:bottom-auto sm:max-h-[calc(100dvh-7rem)] sm:w-[380px] sm:rounded-2xl sm:slide-in-from-right-4 sm:slide-in-from-bottom-0"
     >
       <button
         type="button"
