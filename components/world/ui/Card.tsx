@@ -93,7 +93,7 @@ function WorkbenchCard() {
       </div>
 
       <h3 className="mt-6 text-sm font-semibold text-foreground">Mods for this room</h3>
-      <p className="text-xs text-muted-foreground">The switches on the desk. Each one is a mod I made, applied here.</p>
+      <p className="text-xs text-muted-foreground">These are the switches on the desk. Each one is a mod I made, applied to this hall.</p>
       <ul className="mt-2 divide-y divide-border">
         {switches.map((s) => (
           <li key={s.key}>

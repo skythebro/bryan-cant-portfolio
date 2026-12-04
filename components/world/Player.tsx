@@ -85,7 +85,7 @@ export function Player({ bounds, onStep, camDistance = 7.4, camHeight = 3.6, nav
       if (!dragging || e.pointerId !== id) return;
       const dx = e.clientX - lastX;
       lastX = e.clientX;
-      live.yaw += dx * 0.0045;
+      live.yaw += dx * (e.pointerType === "touch" ? 0.007 : 0.0045);
       if (Math.abs(dx) > 0) targetYaw.current = null;
     };
     const up = () => {

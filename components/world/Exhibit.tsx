@@ -27,7 +27,7 @@ export function Exhibit({ e }: { e: ExhibitT }) {
     const innerGeo = new THREE.ShapeGeometry(cutShape(e.seed, cw, ch));
     const rimGeo = new THREE.ShapeGeometry(cutShape(e.seed, cw, ch, 0.07));
     return {
-      inner: { geo: innerGeo, mat: makeCutMaterial(color, e.state === "open" ? 1.35 : 0.8, [cw, ch], e.state === "open" ? assetPath(`/world/peek/${e.id}.jpg`) : undefined) },
+      inner: { geo: innerGeo, mat: makeCutMaterial(color, e.state === "open" ? 1.6 : 0.8, [cw, ch], e.state === "open" ? assetPath(`/world/peek/${e.id}.jpg`) : undefined) },
       rim: { geo: rimGeo, mat: makeOpenMaterial(color, 1.4, { flicker: false }) },
       glow: makeGlowMaterial(color, e.state === "open" ? 0.55 : 0.18),
       halo: makeGlowMaterial(color, e.state === "open" ? 0.28 : 0.1, e.state === "open"),

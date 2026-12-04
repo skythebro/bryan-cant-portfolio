@@ -2,6 +2,7 @@
 
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { captureFor } from "@/lib/world/captures";
+import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { AdaptiveDpr, Preload } from "@react-three/drei";
 import { exhibitById, exhibits, spawn, standPoint, tour, facingCenter } from "@/lib/world/layout";
@@ -133,13 +134,18 @@ export default function World() {
     return () => window.removeEventListener("keydown", onKey);
   }, [exit]);
 
+  // No bloom means the fake glow sprites carry all the light.
+  useEffect(() => {
+    glowUniforms.uBoost.value = desktop && quality === "high" ? 1 : 1.9;
+  }, [desktop, quality]);
+
   const current = scene === "hub" ? null : exhibitById(scene);
 
   return (
-    <div className="fixed inset-0 bg-[#100e0c]">
+    <div className="fixed inset-0 touch-none overscroll-none bg-[#100e0c]">
       <Canvas
         dpr={quality === "high" ? [1, 1.75] : [0.75, 1]}
-        gl={{ antialias: quality === "high", powerPreference: "high-performance" }}
+        gl={{ antialias: quality === "high", powerPreference: "high-performance", toneMapping: THREE.NoToneMapping }}
         camera={{ fov: 55, near: 0.1, far: 120, position: [0, 3, 19] }}
         onCreated={({ gl }) => gl.setClearColor("#100e0c")}
         aria-hidden

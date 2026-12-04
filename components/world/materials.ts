@@ -20,9 +20,25 @@ export const fonts = {
 
 // Shared uniforms every glowing thing reads, so the Vanilla switch and the flicker
 // are one write per frame instead of one per material.
+// Hub fog, applied by hand in the custom shaders (three's fog chunks convert the
+// colour a second time in ShaderMaterials, which lit the horizon grey).
+export const fogUniforms = {
+  uFogColor: { value: new THREE.Color(palette.void) },
+  uFogDensity: { value: 0.03 },
+};
+const fogGlsl = /* glsl */ `
+  uniform vec3 uFogColor;
+  uniform float uFogDensity;
+  vec3 applyFog(vec3 col, float depth) {
+    float f = 1.0 - exp(-uFogDensity * uFogDensity * depth * depth);
+    return mix(col, uFogColor, clamp(f, 0.0, 1.0));
+  }
+`;
+
 export const glowUniforms = {
   uTime: { value: 0 },
   uOpen: { value: 1 }, // 0 = everything sealed (Vanilla), 1 = cuts open
+  uBoost: { value: 1 }, // extra glow when there is no bloom (phones, low quality)
 };
 
 let glowTexture: THREE.Texture | null = null;
@@ -69,46 +85,60 @@ export function getRingTexture(): THREE.Texture {
 // Glow sprites and the bright rims: unlit colour (optionally through a gradient
 // texture), faded by the shared uOpen uniform so the Vanilla switch can seal everything.
 export function makeOpenMaterial(color: string, strength: number, opts: { map?: THREE.Texture; additive?: boolean; flicker?: boolean } = {}) {
+  const additive = !!opts.additive;
   return new THREE.ShaderMaterial({
     uniforms: {
-      ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+      ...fogUniforms,
       uOpen: glowUniforms.uOpen,
       uTime: glowUniforms.uTime,
       uColor: { value: new THREE.Color(color).multiplyScalar(strength) },
       uMap: { value: opts.map ?? null },
       uHasMap: { value: opts.map ? 1 : 0 },
       uFlicker: { value: opts.flicker === false ? 0 : 1 },
+      uFade: { value: 0.03 },
+      uBoost: glowUniforms.uBoost,
     },
-    transparent: !!opts.additive,
-    blending: opts.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-    depthWrite: !opts.additive,
-    fog: true,
+    transparent: additive,
+    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    depthWrite: !additive,
+    // Additive light must fade to nothing with distance, not to the fog colour
+    // (that would paint the fog colour over the whole quad), so it does its own fade.
     toneMapped: false,
+    defines: additive ? { ADDITIVE: "" } : {},
     vertexShader: /* glsl */ `
-      #include <fog_pars_vertex>
       varying vec2 vUv;
+      varying float vDepth;
       void main() {
         vUv = uv;
         vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        vDepth = -mvPosition.z;
         gl_Position = projectionMatrix * mvPosition;
-        #include <fog_vertex>
       }
     `,
     fragmentShader: /* glsl */ `
-      #include <fog_pars_fragment>
+      ${fogGlsl}
       uniform float uOpen;
       uniform float uTime;
       uniform vec3 uColor;
       uniform sampler2D uMap;
       uniform float uHasMap;
       uniform float uFlicker;
+      uniform float uFade;
+      uniform float uBoost;
       varying vec2 vUv;
+      varying float vDepth;
       void main() {
         float a = uHasMap > 0.5 ? texture2D(uMap, vUv).a : 1.0;
         float f = mix(1.0, 0.94 + 0.06 * sin(uTime * 1.7), uFlicker);
         vec3 col = uColor * a * f * uOpen;
-        gl_FragColor = vec4(col, 1.0);
-        #include <fog_fragment>
+        #ifdef ADDITIVE
+          col *= exp(-uFade * uFade * vDepth * vDepth) * uBoost;
+          gl_FragColor = vec4(col, 1.0);
+          #include <colorspace_fragment>
+        #else
+          gl_FragColor = vec4(applyFog(col, vDepth), 1.0);
+          #include <colorspace_fragment>
+        #endif
       }
     `,
   });
@@ -123,7 +153,7 @@ export function makeGlowMaterial(color: string, strength: number, ring = false) 
 // light that gets brighter towards the rim. Without a screenshot it is plain light.
 export function makeCutMaterial(color: string, intensity: number, size: [number, number], peek?: string) {
   const uniforms = {
-    ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+    ...fogUniforms,
     uTime: glowUniforms.uTime,
     uOpen: glowUniforms.uOpen,
     uColor: { value: new THREE.Color(color) },
@@ -141,24 +171,24 @@ export function makeCutMaterial(color: string, intensity: number, size: [number,
   }
   return new THREE.ShaderMaterial({
     uniforms,
-    fog: true,
     toneMapped: false,
     vertexShader: /* glsl */ `
-      #include <fog_pars_vertex>
       varying vec2 vPos;
       varying vec3 vViewObj;
+      varying float vDepth;
       void main() {
         vPos = position.xy;
         vec4 world = modelMatrix * vec4(position, 1.0);
         vec3 dirWorld = world.xyz - cameraPosition;
         vViewObj = transpose(mat3(modelMatrix)) * dirWorld; // object space (no scale on slabs)
         vec4 mvPosition = viewMatrix * world;
+        vDepth = -mvPosition.z;
         gl_Position = projectionMatrix * mvPosition;
-        #include <fog_vertex>
       }
     `,
     fragmentShader: /* glsl */ `
-      #include <fog_pars_fragment>
+      ${fogGlsl}
+      varying float vDepth;
       uniform float uTime;
       uniform float uOpen;
       uniform vec3 uColor;
@@ -191,8 +221,8 @@ export function makeCutMaterial(color: string, intensity: number, size: [number,
           col = mix(game, light, rim * 0.9) + uColor * 0.04;
         }
         vec3 sealed = vec3(0.016, 0.013, 0.011); // about the slab colour
-        gl_FragColor = vec4(mix(sealed, col * flicker, uOpen), 1.0);
-        #include <fog_fragment>
+        gl_FragColor = vec4(applyFog(mix(sealed, col * flicker, uOpen), vDepth), 1.0);
+        #include <colorspace_fragment>
       }
     `,
   });
@@ -202,40 +232,43 @@ export function makeCutMaterial(color: string, intensity: number, size: [number,
 export function makeFloorMaterial() {
   return new THREE.ShaderMaterial({
     uniforms: {
-      ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+      ...fogUniforms,
       uBase: { value: new THREE.Color(palette.slab).multiplyScalar(0.75) },
       uLine: { value: new THREE.Color(palette.line) },
       uOpen: glowUniforms.uOpen,
     },
-    fog: true,
     extensions: { derivatives: true } as never,
     vertexShader: /* glsl */ `
-      #include <fog_pars_vertex>
       varying vec2 vWorld;
+      varying float vDepth;
       void main() {
         vec4 world = modelMatrix * vec4(position, 1.0);
         vWorld = world.xz;
         vec4 mvPosition = viewMatrix * world;
+        vDepth = -mvPosition.z;
         gl_Position = projectionMatrix * mvPosition;
-        #include <fog_vertex>
       }
     `,
     fragmentShader: /* glsl */ `
-      #include <fog_pars_fragment>
+      ${fogGlsl}
+      varying float vDepth;
       uniform vec3 uBase;
       uniform vec3 uLine;
       uniform float uOpen;
       varying vec2 vWorld;
       float gridLine(vec2 p, float spacing, float width) {
-        vec2 g = abs(fract(p / spacing - 0.5) - 0.5) / fwidth(p / spacing);
-        return 1.0 - clamp(min(g.x, g.y) / width, 0.0, 1.0);
+        vec2 w = fwidth(p / spacing);
+        vec2 g = abs(fract(p / spacing - 0.5) - 0.5) / w;
+        float line = 1.0 - clamp(min(g.x, g.y) / width, 0.0, 1.0);
+        // Far away the lines get denser than a pixel and average into grey haze: fade them.
+        return line * (1.0 - smoothstep(0.12, 0.45, max(w.x, w.y)));
       }
       void main() {
         float fade = 1.0 - smoothstep(14.0, 34.0, length(vWorld));
-        float line = gridLine(vWorld, 2.0, 1.0) * 0.55 * fade * mix(0.25, 1.0, uOpen);
+        float line = gridLine(vWorld, 2.0, 1.0) * 0.32 * fade * mix(0.25, 1.0, uOpen);
         vec3 col = mix(uBase, uLine, line);
-        gl_FragColor = vec4(col, 1.0);
-        #include <fog_fragment>
+        gl_FragColor = vec4(applyFog(col, vDepth), 1.0);
+        #include <colorspace_fragment>
       }
     `,
   });

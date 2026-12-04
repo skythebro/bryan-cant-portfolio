@@ -85,6 +85,7 @@ export function Motes() {
           float d = length(gl_PointCoord - 0.5);
           float a = smoothstep(0.5, 0.0, d) * vFade * uOpen;
           gl_FragColor = vec4(vec3(1.0, 0.78, 0.42) * a * 0.9, 1.0);
+          #include <colorspace_fragment>
         }
       `,
     });
