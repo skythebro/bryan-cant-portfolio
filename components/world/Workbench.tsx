@@ -37,7 +37,7 @@ function Switch({ index, k, label }: { index: number; k: keyof Mods; label: stri
       <mesh ref={lever} position={[0, 0.06, 0]} onClick={click}>
         <boxGeometry args={[0.07, 0.16, 0.07]} />
         <meshBasicMaterial color={on ? palette.amber : palette.line} toneMapped={false} />
-        {wyrd ? <WyrdOutline thickness={2} /> : null}
+        {wyrd ? <WyrdOutline thickness={0.03} /> : null}
       </mesh>
       {/* bigger invisible hit area for fingers */}
       <mesh onClick={click} visible={false}>

@@ -65,7 +65,7 @@ function Frame({ f, exhibitId }: { f: RoomLayout["frames"][number]; exhibitId: s
     }
     // Walk up to it.
     const inward = f.pos[0] < 0 ? 1 : -1;
-    live.moveTo = { x: f.pos[0] + inward * 2.4, z: f.pos[2], look: [f.pos[0], f.pos[2]] };
+    live.moveTo = { x: f.pos[0] + inward * 2.6, z: f.pos[2], look: [f.pos[0], f.pos[2]] };
   };
 
   return (
@@ -118,7 +118,7 @@ export function Room({ e, onExit }: { e: Exhibit; onExit: () => void }) {
   const { depth } = layout;
   const doorGlow = useMemo(() => makeGlowMaterial(palette.amber, 0.5), []);
   const wallMat = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: palette.slab, roughness: 0.95, side: THREE.BackSide }),
+    () => new THREE.MeshStandardMaterial({ color: "#221d19", roughness: 0.95, side: THREE.BackSide }),
     [],
   );
 
@@ -132,12 +132,20 @@ export function Room({ e, onExit }: { e: Exhibit; onExit: () => void }) {
       onExit();
       return;
     }
+    // The frame you're closest to among the ones you're facing.
     let near: string | null = null;
-    let best = 3.2;
+    let best = 4.2;
+    const fx = Math.sin(live.yaw);
+    const fz = -Math.cos(live.yaw);
     for (const f of layout.frames) {
-      const d = Math.hypot(x - f.pos[0], z - f.pos[2]);
-      if (d < best) {
-        best = d;
+      const dx = f.pos[0] - x;
+      const dz = f.pos[2] - z;
+      const d = Math.hypot(dx, dz);
+      const facing = (dx * fx + dz * fz) / (d || 1); // 1 = straight ahead
+      if (facing < 0.35) continue;
+      const score = d * (1.6 - facing * 0.6);
+      if (score < best) {
+        best = score;
         near = `shot:${f.index}`;
       }
     }
@@ -204,7 +212,7 @@ export function Room({ e, onExit }: { e: Exhibit; onExit: () => void }) {
         ))}
       </Suspense>
 
-      <Player bounds={bounds} onStep={onStep} camDistance={4.6} camHeight={2.6} camBounds={camBounds} />
+      <Player bounds={bounds} onStep={onStep} camBounds={camBounds} firstPerson />
     </>
   );
 }

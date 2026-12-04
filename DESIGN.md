@@ -47,3 +47,15 @@ Card covers come from `public/foa/` (16:10, cropped). Clicking a cover opens all
 ## Icons
 
 Lucide only.
+
+## The 3D hall (`/world`)
+
+The plain page above stays the main site. `/world` is the walk-through version and follows its own rules, because a dark 3D room needs light to read at all.
+
+- **Idea:** you stand behind the games. Each game is a tall dark slab with an uneven cut at the bottom; through the cut you see a glimpse of the game (a screenshot set a few metres back, so it shifts as you move). Walk into a cut to step inside.
+- **Colour:** the same tokens as the page. Amber means one thing: something I made, that you can use. No second accent.
+- **Glow and motion:** amber may glow and the light inside the cuts may flicker slowly. Dust drifting out of the cuts is the only other loop. Bloom and vignette run on desktop only.
+- **Camera:** no head bob, no roll, no FOV changes while moving. The tour walks you between stops; any key or tap hands control back.
+- **Info:** signs in the world show a title and one number. Everything else (descriptions, links) is HTML in a side panel or bottom sheet with real links, focus outlines and 44px targets.
+- **Fallback:** no WebGL2 or `prefers-reduced-motion` gets a message and a link to the plain page (with "Open it anyway" for reduced motion). Every screen has a "Plain version" link.
+- **Assets:** nothing ripped from games. Only my screenshots and my own mod UI. Smaller copies for the 3D view come from `scripts/world-assets.py`.

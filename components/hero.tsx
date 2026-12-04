@@ -1,4 +1,5 @@
-import { ArrowUpRight, Mail } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight, Mail } from "lucide-react";
 import { profile, stats } from "@/lib/content";
 import { Portrait } from "@/components/portrait";
 
@@ -46,6 +47,16 @@ export function Hero() {
           <ArrowUpRight className="size-4 text-muted-foreground" aria-hidden />
         </a>
       </div>
+      <p className="mt-4 text-sm text-muted-foreground">
+        Or{" "}
+        <Link
+          href="/world/"
+          className="inline-flex min-h-11 items-center gap-1 font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          walk through my projects in 3D
+          <ArrowRight className="size-3.5" aria-hidden />
+        </Link>
+      </p>
 
       <dl className="mt-14 grid gap-6 border-t border-border pt-8 sm:grid-cols-3">
         {stats.map((stat) => (

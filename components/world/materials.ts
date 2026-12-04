@@ -66,28 +66,56 @@ export function getRingTexture(): THREE.Texture {
   return ringTexture;
 }
 
-// Additive glow sprite material, faded by the shared uOpen uniform.
-export function makeGlowMaterial(color: string, strength: number, ring = false) {
-  const mat = new THREE.MeshBasicMaterial({
-    map: ring ? getRingTexture() : getGlowTexture(),
-    color: new THREE.Color(color).multiplyScalar(strength),
-    transparent: true,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    toneMapped: false,
+// Glow sprites and the bright rims: unlit colour (optionally through a gradient
+// texture), faded by the shared uOpen uniform so the Vanilla switch can seal everything.
+export function makeOpenMaterial(color: string, strength: number, opts: { map?: THREE.Texture; additive?: boolean; flicker?: boolean } = {}) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+      uOpen: glowUniforms.uOpen,
+      uTime: glowUniforms.uTime,
+      uColor: { value: new THREE.Color(color).multiplyScalar(strength) },
+      uMap: { value: opts.map ?? null },
+      uHasMap: { value: opts.map ? 1 : 0 },
+      uFlicker: { value: opts.flicker === false ? 0 : 1 },
+    },
+    transparent: !!opts.additive,
+    blending: opts.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    depthWrite: !opts.additive,
     fog: true,
+    toneMapped: false,
+    vertexShader: /* glsl */ `
+      #include <fog_pars_vertex>
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      #include <fog_pars_fragment>
+      uniform float uOpen;
+      uniform float uTime;
+      uniform vec3 uColor;
+      uniform sampler2D uMap;
+      uniform float uHasMap;
+      uniform float uFlicker;
+      varying vec2 vUv;
+      void main() {
+        float a = uHasMap > 0.5 ? texture2D(uMap, vUv).a : 1.0;
+        float f = mix(1.0, 0.94 + 0.06 * sin(uTime * 1.7), uFlicker);
+        vec3 col = uColor * a * f * uOpen;
+        gl_FragColor = vec4(col, 1.0);
+        #include <fog_fragment>
+      }
+    `,
   });
-  mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uOpen = glowUniforms.uOpen;
-    shader.uniforms.uTime = glowUniforms.uTime;
-    shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", "uniform float uOpen;\nuniform float uTime;\nvoid main() {")
-      .replace(
-        "#include <opaque_fragment>",
-        "diffuseColor.rgb *= uOpen * (0.94 + 0.06 * sin(uTime * 1.7));\n#include <opaque_fragment>",
-      );
-  };
-  return mat;
+}
+
+export function makeGlowMaterial(color: string, strength: number, ring = false) {
+  return makeOpenMaterial(color, strength, { map: ring ? getRingTexture() : getGlowTexture(), additive: true });
 }
 
 // The inside of a cut. Through it you see a glimpse of the game (a screenshot placed a
@@ -162,7 +190,7 @@ export function makeCutMaterial(color: string, intensity: number, size: [number,
           float rim = smoothstep(0.72, 1.12, d);
           col = mix(game, light, rim * 0.9) + uColor * 0.04;
         }
-        vec3 sealed = vec3(0.075, 0.063, 0.055);
+        vec3 sealed = vec3(0.016, 0.013, 0.011); // about the slab colour
         gl_FragColor = vec4(mix(sealed, col * flicker, uOpen), 1.0);
         #include <fog_fragment>
       }

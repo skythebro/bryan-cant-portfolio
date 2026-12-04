@@ -12,7 +12,7 @@ import { Lightbox } from "./Lightbox";
 import { Minimap } from "./Minimap";
 
 const pill =
-  "pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-white/12 bg-black/45 px-4 text-sm text-foreground backdrop-blur-md transition-colors hover:bg-black/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "pointer-events-auto inline-flex min-h-11 whitespace-nowrap items-center gap-2 rounded-full border border-white/12 bg-black/45 px-4 text-sm text-foreground backdrop-blur-md transition-colors hover:bg-black/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const coarseQuery = "(pointer: coarse)";
 function useCoarsePointer() {
@@ -217,10 +217,10 @@ export function Overlay({
         <div className="flex items-center gap-2">
           {scene !== "hub" ? (
             <button type="button" onClick={onExit} className={pill}>
-              <ArrowLeft className="size-4" aria-hidden /> Back to the hall
+              <ArrowLeft className="size-4" aria-hidden /> <span className="sm:hidden">Back</span><span className="hidden sm:inline">Back to the hall</span>
             </button>
           ) : (
-            <span className="pointer-events-auto rounded-full bg-black/35 px-4 py-2.5 text-sm font-medium text-foreground backdrop-blur-md">
+            <span className="pointer-events-auto hidden rounded-full bg-black/35 px-4 py-2.5 text-sm font-medium whitespace-nowrap text-foreground backdrop-blur-md sm:inline">
               {profile.name}
             </span>
           )}
@@ -245,7 +245,8 @@ export function Overlay({
             <MapIcon className="size-4" aria-hidden />
           </button>
           <Link href="/" className={pill}>
-            Plain version
+            <span className="sm:hidden">Plain</span>
+            <span className="hidden sm:inline">Plain version</span>
           </Link>
         </nav>
       </header>

@@ -8,7 +8,7 @@ import { facingCenter, standPoint, type Exhibit as ExhibitT } from "@/lib/world/
 import { live, useWorld } from "@/lib/world/store";
 import { WyrdOutline } from "./WyrdOutline";
 import { assetPath } from "@/lib/paths";
-import { cutShape, fonts, makeCutMaterial, makeGlowMaterial, palette } from "./materials";
+import { cutShape, fonts, makeCutMaterial, makeGlowMaterial, makeOpenMaterial, palette } from "./materials";
 
 const DEPTH = 1.2;
 
@@ -28,7 +28,7 @@ export function Exhibit({ e }: { e: ExhibitT }) {
     const rimGeo = new THREE.ShapeGeometry(cutShape(e.seed, cw, ch, 0.07));
     return {
       inner: { geo: innerGeo, mat: makeCutMaterial(color, e.state === "open" ? 1.35 : 0.8, [cw, ch], e.state === "open" ? assetPath(`/world/peek/${e.id}.jpg`) : undefined) },
-      rim: { geo: rimGeo, mat: new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.4), toneMapped: false }) },
+      rim: { geo: rimGeo, mat: makeOpenMaterial(color, 1.4, { flicker: false }) },
       glow: makeGlowMaterial(color, e.state === "open" ? 0.55 : 0.18),
       halo: makeGlowMaterial(color, e.state === "open" ? 0.28 : 0.1, e.state === "open"),
     };

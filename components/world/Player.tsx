@@ -22,6 +22,8 @@ export type PlayerProps = {
   camDistance?: number;
   camHeight?: number;
   nav?: NavGrid;
+  // Rooms are galleries: look through the visitor's eyes instead of over their shoulder.
+  firstPerson?: boolean;
   // Keep the camera inside a room.
   camBounds?: (x: number, z: number) => [number, number];
 };
@@ -29,11 +31,11 @@ export type PlayerProps = {
 // The visitor: a small figure with a third-person camera.
 // Moves by WASD/arrows, the on-screen stick, or by clicking the floor (live.moveTo).
 // Drag anywhere to turn the camera; Q/E turn it too.
-export function Player({ bounds, onStep, camDistance = 7.4, camHeight = 3.6, nav, camBounds }: PlayerProps) {
+export function Player({ bounds, onStep, camDistance = 7.4, camHeight = 3.6, nav, camBounds, firstPerson = false }: PlayerProps) {
   const path = useRef<[number, number][]>([]);
   const pathFor = useRef<typeof live.moveTo>(null);
   const body = useRef<THREE.Group>(null);
-  const { camera, gl } = useThree();
+  const { gl } = useThree();
   const vel = useRef(new THREE.Vector2());
   const facing = useRef(live.yaw);
   const targetYaw = useRef<number | null>(null);
@@ -113,7 +115,8 @@ export function Player({ bounds, onStep, camDistance = 7.4, camHeight = 3.6, nav
     [],
   );
 
-  useFrame((_, rawDt) => {
+  useFrame((state, rawDt) => {
+    const { camera, size } = state;
     const dt = Math.min(rawDt, 1 / 20);
     const mods = world.get().mods;
     const better = mods.betterMovement;
@@ -230,11 +233,23 @@ export function Player({ bounds, onStep, camDistance = 7.4, camHeight = 3.6, nav
     }
 
     // Camera: behind and above, smoothed. No roll, no FOV changes.
-    let cx = live.x - fx * camDistance;
-    let cz = live.z - fz * camDistance;
+    // Tall phone screens get a wider lens and a camera further back, so the slabs fit.
+    const portrait = size.width / size.height < 0.8;
+    const persp = camera as THREE.PerspectiveCamera;
+    const fov = portrait ? (firstPerson ? 75 : 68) : firstPerson ? 62 : 55;
+    if (persp.fov !== fov) {
+      persp.fov = fov;
+      persp.updateProjectionMatrix();
+    }
+    const dist = firstPerson ? 0.05 : camDistance * (portrait ? 1.3 : 1);
+    const height = firstPerson ? 1.62 : camHeight + (portrait ? 1 : 0);
+    let cx = live.x - fx * dist;
+    let cz = live.z - fz * dist;
     if (camBounds) [cx, cz] = camBounds(cx, cz);
-    const target = new THREE.Vector3(cx, camHeight, cz);
-    const look = new THREE.Vector3(live.x + fx * 4, 1.9, live.z + fz * 4);
+    const target = new THREE.Vector3(cx, height, cz);
+    const look = firstPerson
+      ? new THREE.Vector3(live.x + fx * 4, 1.5, live.z + fz * 4)
+      : new THREE.Vector3(live.x + fx * 4, 1.9, live.z + fz * 4);
     if (first.current) {
       camPos.current.copy(target);
       lookAt.current.copy(look);
@@ -250,7 +265,7 @@ export function Player({ bounds, onStep, camDistance = 7.4, camHeight = 3.6, nav
   });
 
   return (
-    <group ref={body}>
+    <group ref={body} visible={!firstPerson}>
       <group>
         {/* body */}
         <mesh position={[0, 0.78, 0]}>

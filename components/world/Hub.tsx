@@ -8,6 +8,7 @@ import { buildGrid } from "@/lib/world/nav";
 import { exhibits, facingCenter, standPoint, workbench } from "@/lib/world/layout";
 import { live, useWorld, world } from "@/lib/world/store";
 import { Crewmates } from "./Crewmates";
+import { Motes } from "./Motes";
 import { Exhibit, cutSize } from "./Exhibit";
 import { makeFloorMaterial } from "./materials";
 import { Player } from "./Player";
@@ -100,6 +101,7 @@ export function Hub({ onEnter }: { onEnter: (id: string) => void }) {
       {exhibits.map((e) => (
         <Exhibit key={e.id} e={e} />
       ))}
+      <Motes />
       <Workbench />
       <Shelf />
       {coop ? <Crewmates /> : null}
